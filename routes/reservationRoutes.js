@@ -6,6 +6,7 @@ const router = express.Router();
 // CONTROLLERS
 // ==========================================
 
+// Admin reservation management
 const {
     getReservations,
     getReservationById,
@@ -14,13 +15,22 @@ const {
     updateReservationStatus
 } = require("../controllers/reservationController");
 
+// Staff walk-in booking
 const {
     createWalkInReservation
 } = require("../controllers/walkInReservationController");
 
+// Admin and staff scheduling
 const {
     getSchedule
 } = require("../controllers/scheduleController");
+
+// Customer booking and payment
+const {
+    getCustomerAvailability,
+    createCustomerReservation,
+    submitCustomerPayment
+} = require("../controllers/customerBookingController");
 
 // ==========================================
 // MIDDLEWARE
@@ -33,17 +43,14 @@ const {
 
 // ==========================================
 // AUTHENTICATION
-// All routes require a logged-in user.
 // ==========================================
 
 router.use(protect);
 
 // ==========================================
 // CALENDAR AND AVAILABILITY
-// Admin and staff can view schedules.
 // ==========================================
 
-// GET /api/reservations/schedule
 router.get(
     "/schedule",
     authorize("admin", "staff"),
@@ -51,11 +58,37 @@ router.get(
 );
 
 // ==========================================
-// WALK-IN CUSTOMER BOOKING
-// Admin and staff can create walk-in bookings.
+// CUSTOMER BOOKING
 // ==========================================
 
-// POST /api/reservations/walk-in
+router.get(
+    "/customer/availability",
+    authorize("customer"),
+    getCustomerAvailability
+);
+
+router.post(
+    "/customer",
+    authorize("customer"),
+    createCustomerReservation
+);
+
+// ==========================================
+// CUSTOMER PAYMENT
+// ==========================================
+
+// POST /api/reservations/customer/:id/payment
+// Upload middleware will be added in the next step.
+router.post(
+    "/customer/:id/payment",
+    authorize("customer"),
+    submitCustomerPayment
+);
+
+// ==========================================
+// WALK-IN CUSTOMER BOOKING
+// ==========================================
+
 router.post(
     "/walk-in",
     authorize("admin", "staff"),
@@ -64,42 +97,41 @@ router.post(
 
 // ==========================================
 // RESERVATION MANAGEMENT
-// Admin only.
+// ADMIN ONLY
 // ==========================================
 
-// GET /api/reservations
 router.get(
     "/",
     authorize("admin"),
     getReservations
 );
 
-// GET /api/reservations/:id
 router.get(
     "/:id",
     authorize("admin"),
     getReservationById
 );
 
-// POST /api/reservations
 router.post(
     "/",
     authorize("admin"),
     createReservation
 );
 
-// PUT /api/reservations/:id
 router.put(
     "/:id",
     authorize("admin"),
     updateReservation
 );
 
-// PATCH /api/reservations/:id/status
 router.patch(
     "/:id/status",
     authorize("admin"),
     updateReservationStatus
 );
+
+// ==========================================
+// EXPORT ROUTER
+// ==========================================
 
 module.exports = router;

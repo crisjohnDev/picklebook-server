@@ -12,11 +12,12 @@ const {
 
 const { protect, authorize } = require("../middleware/authMiddleware");
 
-// All routes require an authenticated admin or staff member
-router.use(protect, authorize("admin", "staff"));
+// All routes require authentication
+router.use(protect);
 
-router.get("/", getCourts);
-router.get("/:id", getCourtById);
+// Admin, staff, and customers can view courts
+router.get("/", authorize("admin", "staff", "customer"), getCourts);
+router.get("/:id", authorize("admin", "staff", "customer"), getCourtById);
 
 // Only admins can modify court records
 router.post("/", authorize("admin"), createCourt);

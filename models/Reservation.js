@@ -17,7 +17,7 @@ const reservationSchema = new mongoose.Schema(
             required: [true, "Court is required"]
         },
 
-        // Date of the reservation
+        // Reservation date
         reservationDate: {
             type: Date,
             required: [true, "Reservation date is required"]
@@ -36,14 +36,14 @@ const reservationSchema = new mongoose.Schema(
             match: [/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid end time"]
         },
 
-        // Total number of reserved hours
+        // Total reserved hours
         duration: {
             type: Number,
             required: true,
             min: [0.5, "Minimum reservation duration is 30 minutes"]
         },
 
-        // Price calculated using the court's hourly rate
+        // Total reservation amount
         totalAmount: {
             type: Number,
             required: true,
@@ -60,11 +60,65 @@ const reservationSchema = new mongoose.Schema(
         // Payment status
         paymentStatus: {
             type: String,
-            enum: ["Unpaid", "Paid", "Refunded"],
+            enum: [
+                "Unpaid",
+                "Submitted",
+                "Paid",
+                "Rejected",
+                "Refunded"
+            ],
             default: "Unpaid"
         },
 
-        // Optional notes from the administrator
+        // Customer's selected payment method
+        paymentMethod: {
+            type: String,
+            enum: ["GCash", "PNB", "BDO", null],
+            default: null
+        },
+
+        // Transaction reference number
+        paymentReference: {
+            type: String,
+            trim: true,
+            maxlength: 100,
+            default: ""
+        },
+
+        // Uploaded payment receipt image
+        paymentProof: {
+            type: String,
+            default: ""
+        },
+
+        // Date customer submitted payment details
+        paymentSubmittedAt: {
+            type: Date,
+            default: null
+        },
+
+        // Date payment was verified
+        paymentVerifiedAt: {
+            type: Date,
+            default: null
+        },
+
+        // Administrator or staff member who verified payment
+        paymentVerifiedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null
+        },
+
+        // Reason payment was rejected
+        paymentRejectionReason: {
+            type: String,
+            trim: true,
+            maxlength: 500,
+            default: ""
+        },
+
+        // Optional reservation notes
         notes: {
             type: String,
             trim: true,
@@ -72,7 +126,7 @@ const reservationSchema = new mongoose.Schema(
             default: ""
         },
 
-        // Administrator who created the reservation
+        // User who created the reservation
         createdBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
@@ -94,6 +148,11 @@ reservationSchema.index({
 reservationSchema.index({
     customer: 1,
     reservationDate: -1
+});
+
+reservationSchema.index({
+    paymentStatus: 1,
+    createdAt: -1
 });
 
 module.exports = mongoose.model("Reservation", reservationSchema);

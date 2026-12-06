@@ -1,14 +1,22 @@
 
 const Court = require("../models/Court");
 
-// @desc    Get all courts
+// @desc    Get courts
 // @route   GET /api/courts
-// @access  Admin, Staff
+// @access  Admin, Staff, Customer
 const getCourts = async (req, res) => {
     try {
         const { search, status, type } = req.query;
 
         const filter = {};
+
+        // Customers can only see active courts
+        if (req.user.role === "customer") {
+            filter.isActive = true;
+        } else {
+            if (status === "active") filter.isActive = true;
+            if (status === "inactive") filter.isActive = false;
+        }
 
         if (search) {
             filter.$or = [
@@ -16,9 +24,6 @@ const getCourts = async (req, res) => {
                 { courtNumber: { $regex: search, $options: "i" } }
             ];
         }
-
-        if (status === "active") filter.isActive = true;
-        if (status === "inactive") filter.isActive = false;
 
         if (type && ["indoor", "outdoor"].includes(type)) {
             filter.courtType = type;
@@ -42,12 +47,12 @@ const getCourts = async (req, res) => {
 
 // @desc    Get one court
 // @route   GET /api/courts/:id
-// @access  Admin, Staff
+// @access  Admin, Staff, Customer
 const getCourtById = async (req, res) => {
     try {
         const court = await Court.findById(req.params.id);
 
-        if (!court) {
+        if (!court || (req.user.role === "customer" && !court.isActive)) {
             return res.status(404).json({
                 success: false,
                 message: "Court not found"
@@ -65,6 +70,7 @@ const getCourtById = async (req, res) => {
         });
     }
 };
+
 
 // @desc    Create a court
 // @route   POST /api/courts
